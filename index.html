@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acompanhamento de Obras MV Leste / Norte | 21/05/2026</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --azul:#0555FA; --verde:#008556; --vermelho:#E61400; --laranja:#D64200;
+      --magenta:#EB0052; --petroleo:#157EA3; --bg:#F4F7FB; --card:#FFFFFF;
+      --texto:#101828; --muted:#667085; --borda:#D8E0EA; --sombra:0 16px 38px rgba(16,24,40,.12);
+      --raio:22px;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0; font-family:Arial, Helvetica, sans-serif; color:var(--texto);
+      background:radial-gradient(circle at 12% 0%, rgba(5,85,250,.14), transparent 28rem),
+                 radial-gradient(circle at 88% 8%, rgba(0,133,86,.12), transparent 28rem), var(--bg);
+    }
+    header {
+      background:linear-gradient(135deg,#0555FA 0%,#157EA3 56%,#008556 100%);
+      color:#fff; padding:30px 20px 38px; overflow:hidden; position:relative;
+    }
+    header::after { content:""; position:absolute; width:380px; height:380px; border-radius:50%; right:-150px; top:-170px; background:rgba(255,255,255,.11); }
+    .wrap { max-width:1320px; margin:0 auto; position:relative; z-index:1; }
+    .brand { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
+    .logo { display:flex; align-items:center; gap:12px; font-size:26px; font-weight:900; letter-spacing:-.5px; }
+    .logo-mark { width:44px; height:44px; display:grid; place-items:center; background:#fff; color:var(--azul); border-radius:14px; box-shadow:0 10px 24px rgba(0,0,0,.14); }
+    .pill { display:inline-flex; align-items:center; gap:8px; width:fit-content; padding:8px 13px; border:1px solid rgba(255,255,255,.36); border-radius:999px; background:rgba(255,255,255,.14); font-size:13px; font-weight:800; }
+    .hero { display:grid; grid-template-columns:1.35fr .65fr; gap:22px; align-items:end; }
+    h1 { margin:12px 0 10px; font-size:clamp(32px,4.6vw,58px); line-height:1.03; letter-spacing:-1.3px; }
+    .lead { max-width:960px; margin:0; font-size:18px; line-height:1.55; color:rgba(255,255,255,.92); }
+    .hero-box { background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.30); border-radius:var(--raio); padding:18px; backdrop-filter:blur(8px); }
+    .hero-box div { display:grid; gap:5px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.22); }
+    .hero-box div:last-child { border-bottom:0; }
+    .hero-box small { color:rgba(255,255,255,.75); text-transform:uppercase; font-size:11px; font-weight:900; letter-spacing:.7px; }
+    .hero-box b { font-size:15px; }
+    main { max-width:1320px; margin:-30px auto 44px; padding:0 18px; position:relative; z-index:2; }
+    .card { background:var(--card); border:1px solid rgba(216,224,234,.88); border-radius:var(--raio); box-shadow:var(--sombra); }
+    .stats { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin-bottom:18px; }
+    .stat { padding:18px; min-height:118px; }
+    .stat b { display:block; color:var(--azul); font-size:34px; line-height:1; }
+    .stat span { display:block; color:var(--muted); font-weight:800; font-size:13px; margin-top:7px; line-height:1.35; }
+    .stat small { display:block; color:var(--muted); margin-top:8px; line-height:1.35; }
+    .section { padding:20px; margin-bottom:18px; }
+    .section h2 { margin:0 0 8px; font-size:24px; letter-spacing:-.4px; }
+    .section p { margin:0; color:var(--muted); line-height:1.52; }
+    .filters { display:grid; grid-template-columns:1.4fr repeat(6,1fr); gap:12px; margin-top:18px; align-items:end; }
+    label { display:grid; gap:7px; color:#344054; font-size:13px; font-weight:900; }
+    input, select { width:100%; border:1px solid var(--borda); border-radius:13px; padding:12px; font-size:14px; outline:none; background:#fff; color:var(--texto); }
+    input:focus, select:focus { border-color:var(--azul); box-shadow:0 0 0 4px rgba(5,85,250,.10); }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center; }
+    button, .btn { border:0; border-radius:13px; padding:12px 15px; background:var(--azul); color:#fff; font-weight:900; cursor:pointer; text-decoration:none; display:inline-flex; justify-content:center; align-items:center; gap:8px; transition:.18s; font-size:14px; }
+    button:hover, .btn:hover { transform:translateY(-1px); filter:brightness(1.03); }
+    .btn.light { background:#EFF6FF; color:var(--azul); border:1px solid #CFE0FF; }
+    .green { background:var(--verde); }
+    .orange { background:var(--laranja); }
+    .visible-count { margin-left:auto; font-weight:900; color:var(--azul); background:#EFF6FF; padding:10px 13px; border-radius:999px; border:1px solid #CFE0FF; }
+    .dashboard { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+    .chart-list { display:grid; gap:12px; margin-top:16px; }
+    .bar-row { display:grid; grid-template-columns:170px 1fr 42px; gap:10px; align-items:center; font-size:13px; color:#344054; font-weight:800; }
+    .bar { height:12px; border-radius:999px; background:#E7EEF7; overflow:hidden; }
+    .bar > i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--azul),var(--petroleo)); }
+    .map-layout { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; margin-top:16px; }
+    #map, .map-embed { height:560px; border-radius:18px; border:1px solid var(--borda); background:#E7EEF7; }
+    .map-embed { width:100%; border:0; }
+    .legend { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+    .legend span { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:999px; background:#F8FAFC; border:1px solid var(--borda); color:#344054; font-size:12px; font-weight:900; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .dot.start { background:var(--azul); } .dot.engelmig { background:var(--verde); } .dot.conecta { background:var(--laranja); } .dot.outros { background:var(--magenta); }
+    .obra-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:16px; }
+    .obra-card { border:1px solid var(--borda); background:#FBFDFF; border-radius:18px; padding:15px; display:grid; gap:9px; }
+    .obra-card h3 { margin:0; font-size:17px; line-height:1.25; }
+    .obra-card small { color:var(--muted); line-height:1.4; }
+    .obra-line { display:flex; justify-content:space-between; gap:10px; border-top:1px solid #EEF2F6; padding-top:8px; font-size:12px; color:#475467; }
+    .badge { display:inline-flex; padding:5px 8px; border-radius:999px; font-size:12px; font-weight:900; white-space:nowrap; }
+    .badge.exec { background:rgba(0,133,86,.12); color:var(--verde); }
+    .badge.doc { background:rgba(214,66,0,.12); color:var(--laranja); }
+    .badge.pendente { background:rgba(230,20,0,.10); color:var(--vermelho); }
+    .badge.prog { background:rgba(5,85,250,.12); color:var(--azul); }
+    .notice { margin-top:14px; border:1px solid rgba(214,66,0,.22); background:rgba(214,66,0,.08); color:#7A2E00; padding:13px; border-radius:16px; line-height:1.45; font-size:14px; }
+    .table-wrap { overflow:auto; margin-top:16px; border:1px solid var(--borda); border-radius:18px; }
+    table { border-collapse:collapse; width:100%; min-width:1450px; background:#fff; }
+    th, td { text-align:left; padding:11px 12px; border-bottom:1px solid #EEF2F6; font-size:13px; vertical-align:top; }
+    th { position:sticky; top:0; z-index:1; background:#F8FAFC; color:#344054; font-weight:900; white-space:nowrap; }
+    tr:hover td { background:#FBFDFF; }
+    footer { max-width:1320px; margin:0 auto 34px; padding:0 18px; color:var(--muted); font-size:13px; line-height:1.45; }
+    @media print { button,.btn,.actions,.map-embed { display:none; } body { background:#fff; } .card { box-shadow:none; } main { margin-top:0; } }
+    @media (max-width:1100px) { .hero,.dashboard,.map-layout,.obra-grid { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); } .filters { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:640px) { .stats,.filters { grid-template-columns:1fr; } .visible-count { margin-left:0; width:100%; text-align:center; } #map,.map-embed { height:460px; } }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo"><span class="logo-mark">E</span> Enel</div>
+        <div class="pill">Portal de acompanhamento de obras</div>
+      </div>
+      <div class="hero">
+        <div>
+          <div class="pill">Segurança em 1º lugar. Vida em 1º lugar.</div>
+          <h1>Acompanhamento de Obras MV Leste / Norte</h1>
+          <p class="lead">
+            Site atualizado com a programação real de obras do período <strong>21/05/2026</strong>,
+            incluindo projetos, status, tipo de intervenção, PowerON, equipamentos, horários,
+            contratadas, Técnico Enel e coordenadas para consulta rápida.
+          </p>
+        </div>
+        <aside class="hero-box">
+          <div><small>Período da programação</small><b>21/05/2026</b></div>
+          <div><small>Técnico Enel responsável</small><b>Gilmar Campos</b></div>
+          <div><small>Coordenação</small><b>MV Leste / Norte</b></div>
+          <div><small>Base atualizada</small><b>Programação_21-05-2026.xlsx</b></div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats">
+      <article class="card stat"><b>26</b><span>Obras / registros</span><small>Planilha carregada</small></article>
+      <article class="card stat"><b>23</b><span>Obras com coordenada</span><small>Plotáveis no mapa</small></article>
+      <article class="card stat"><b>3</b><span>Sem coordenada</span><small>Requer atualização</small></article>
+      <article class="card stat"><b>4</b><span>Parceiras executoras</span><small>Contratadas identificadas</small></article>
+      <article class="card stat"><b>3</b><span>Tipos de intervenção</span><small>Conforme programação</small></article>
+      <article class="card stat"><b>2</b><span>Técnicos Enel</span><small>Validação por responsável</small></article>
+    </section>
+
+    <section class="card section">
+      <h2>Filtros de obras</h2>
+      <p>Localize rapidamente as obras por projeto, descrição, data, status, tipo de intervenção, PowerON, equipamento, contratada e Técnico Enel.</p>
+      <div class="filters">
+        <label>Buscar obra / projeto
+          <input id="q" type="search" placeholder="Projeto, descrição, PowerON, equipamento, contratada..." />
+        </label>
+        <label>Contratada
+          <select id="contratada"><option value="">Todas</option></select>
+        </label>
+        <label>Data
+          <select id="data"><option value="">Todas</option></select>
+        </label>
+        <label>Status
+          <select id="status"><option value="">Todos</option></select>
+        </label>
+        <label>Tipo intervenção
+          <select id="tipo"><option value="">Todos</option></select>
+        </label>
+        <label>Técnico Enel
+          <select id="tecnico"><option value="">Todos</option></select>
+        </label>
+        <label>Família
+          <select id="familia"><option value="">Todas</option></select>
+        </label>
+      </div>
+      <div class="actions">
+        <button onclick="limparFiltros()">Limpar filtros</button>
+        <button class="green" onclick="exportarCSV()">Exportar CSV filtrado</button>
+        <button class="orange" onclick="window.print()">Imprimir / PDF</button>
+        <a class="btn light" target="_blank" rel="noopener" href="https://www.google.com/maps/d/viewer?mid=10HwNRTu34UfYUParmwc_21swb9OrORy8&usp=sharing">Abrir My Maps</a>
+        <span class="visible-count" id="contador">26 registros visíveis</span>
+      </div>
+      <div class="notice">
+        Site atualizado com <strong>26 registros reais</strong> da planilha Programação_21-05-2026.xlsx.
+        Há <strong>23</strong> obras com coordenadas válidas e <strong>3</strong> registro(s) sem localização georreferenciada.
+      </div>
+    </section>
+
+    <section class="dashboard">
+      <article class="card section"><h2>Obras por contratada</h2><div class="chart-list" id="chartContratada"></div></article>
+      <article class="card section"><h2>Obras por data</h2><div class="chart-list" id="chartData"></div></article>
+    </section>
+
+    <section class="dashboard">
+      <article class="card section"><h2>Obras por tipo de intervenção</h2><div class="chart-list" id="chartTipo"></div></article>
+      <article class="card section"><h2>Obras por status</h2><div class="chart-list" id="chartStatus"></div></article>
+    </section>
+
+    <section class="card section">
+      <h2>Mapa das obras</h2>
+      <p>Marcadores gerados a partir das coordenadas da planilha e mapa oficial do Google My Maps incorporado para consulta operacional.</p>
+      <div class="map-layout">
+        <div>
+          <div id="map"></div>
+          <div class="legend">
+            <span><i class="dot start"></i>Start Engenharia</span>
+            <span><i class="dot engelmig"></i>Engelmig</span>
+            <span><i class="dot conecta"></i>Conecta</span>
+            <span><i class="dot outros"></i>Outros</span>
+          </div>
+        </div>
+        <iframe
+          class="map-embed"
+          src="https://www.google.com/maps/d/embed?mid=10HwNRTu34UfYUParmwc_21swb9OrORy8&ehbc=2E312F"
+          loading="lazy"
+          allowfullscreen
+          referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h2>Painel de acompanhamento das obras</h2>
+      <p>Cards gerados com as principais informações operacionais de cada obra filtrada.</p>
+      <div class="obra-grid" id="obraCards"></div>
+    </section>
+
+    <section class="card section">
+      <h2>Tabela completa das obras</h2>
+      <p>Base completa da programação de 21/05/2026, preservando os campos principais da planilha.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Projeto</th><th>Família</th><th>Descrição da Obra</th><th>Data</th>
+              <th>Status</th><th>Tipo Intervenção</th><th>PowerON</th><th>Equipamentos</th>
+              <th>Início</th><th>Fim</th><th>Contratada</th><th>Técnico Enel</th>
+              <th>Longitude</th><th>Latitude</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Portal de Obras MV Leste / Norte — atualizado automaticamente a partir da planilha enviada.
+    Último acesso: <span id="acesso"></span>.
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const dados = [{"id":1,"projeto":"DAC/A.LES.25.00325","familia":"DAC","descricao":"Alteração de Carga","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16168559","equipamentos":"352ET031773","inicio":"10:00","fim":"13:59","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.40792096,"latitude":-23.50369018,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":2,"projeto":"DMP/A.LES.25.03534","familia":"DMP","descricao":"Reforma de Rede Secundaria RTRI","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16168643","equipamentos":"356BF016090","inicio":"10:30","fim":"14:30","contratada":"Engelmig (Área 11) NEC e UPS","contratadaCurta":"Engelmig","longitude":-46.402079520733004,"latitude":-23.5488854506095,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":3,"projeto":"DMP/A.LES.25.03588","familia":"DMP","descricao":"Reforma de Rede Secundaria RTRI","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16168643","equipamentos":"356BF016090","inicio":"10:30","fim":"14:30","contratada":"Engelmig (Área 11) NEC e UPS","contratadaCurta":"Engelmig","longitude":-46.402079520733004,"latitude":-23.5488854506095,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":4,"projeto":"DAC/A.LES.25.00400","familia":"DAC","descricao":"Ligação Nova","data":"21/05/2026","status":"Liberado para Execução","tipo":"PIE","poweron":"16178793","equipamentos":"353ET035533","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras Extras (Área 8B, 9 e 11) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.49713707,"latitude":-23.52855069,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":5,"projeto":"DAC/A.LES.25.01054","familia":"DAC","descricao":"Migração para Média Tensão","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16168494","equipamentos":"010ET229981","inicio":"09:00","fim":"13:00","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.49607374,"latitude":-23.6813148,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":6,"projeto":"DMP/A.LES.25.01391","familia":"DMP","descricao":"Reforma de Rede Secundária","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16156361","equipamentos":"010ET043433","inicio":"13:59","fim":"16:00","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.46529305,"latitude":-23.7639133,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":7,"projeto":"DAC/A.LES.21.00068","familia":"DAC","descricao":"Regularização de Ligações Informais","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16156613","equipamentos":"025ET018506","inicio":"10:00","fim":"13:59","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.35607817,"latitude":-23.7364833,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":8,"projeto":"DAC/A.NOR.26.00317","familia":"DAC","descricao":"Ligação Nova","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16168672","equipamentos":"257BF061057","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.6180035928144,"latitude":-23.5663083875099,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":9,"projeto":"DAC/A.NOR.25.01579","familia":"DAC","descricao":"Migração para Média Tensão","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16175100","equipamentos":"251ET054611","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.66798037,"latitude":-23.61454169,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":10,"projeto":"DAC/A.NOR.25.01448","familia":"DAC","descricao":"Ligação Nova","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16175100","equipamentos":"251ET054611","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.66798037,"latitude":-23.61454169,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":11,"projeto":"DAC/A.NOR.23.00780","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16178013","equipamentos":"351ET033132","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras Extras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.66575552,"latitude":-23.47590962,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":12,"projeto":"DAC/A.NOR.25.01475","familia":"DAC","descricao":"Alteração de Carga","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"16174713","equipamentos":"257ET070816","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.65045909,"latitude":-23.57073959,"local":"Coordenada georreferenciada","tecnico":"Valdir","responsavel":"Técnico Enel Valdir","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":13,"projeto":"DAC/A.NOR.25.01350","familia":"DAC","descricao":"Ligação Provisória","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16235408","equipamentos":"ET-007525","inicio":"09:00","fim":"16:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":null,"latitude":null,"local":"Sem coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":14,"projeto":"DMP/A.LES.25.01117","familia":"DMP","descricao":"Rede Compacta","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16235050","equipamentos":"353ET028822","inicio":"09:00","fim":"16:59","contratada":"Conecta Obras Extras (Área 8B, 9 e 11) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.60658111,"latitude":-23.53519538,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":15,"projeto":"DAC/A.LES.25.00623","familia":"DAC","descricao":"Ligação Nova","data":"21/05/2026","status":"Liberado para Execução","tipo":"PIE","poweron":"16184374","equipamentos":"353ET000373","inicio":"00:29","fim":"04:30","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.62467463,"latitude":-23.54837555,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":16,"projeto":"DAC/A.NOR.26.00446","familia":"DAC","descricao":"Alteração de Carga","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16234734","equipamentos":"152ET038070","inicio":"09:00","fim":"16:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.65977403,"latitude":-23.53710533,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":17,"projeto":"DAC/A.NOR.25.01712","familia":"DAC","descricao":"Remoção de Posto Primário","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16235079","equipamentos":"354EP010096","inicio":"07:59","fim":"16:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":null,"latitude":null,"local":"Sem coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":18,"projeto":"DAC/A.NOR.25.01321","familia":"DAC","descricao":"Ligação Nova","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16234681","equipamentos":"251ET004915","inicio":"09:00","fim":"16:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.66815042,"latitude":-23.6226536,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":19,"projeto":"DAC/A.NOR.23.00698","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Documentação","tipo":"PIE","poweron":"RESOLVIDO","equipamentos":"351CF009133","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras Extras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.6639819390341,"latitude":-23.4761541597327,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":20,"projeto":"DAC/A.NOR.23.00781","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Execução","tipo":"PIE","poweron":"RESOLVIDO","equipamentos":"351CF009133","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras Extras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.6639819390341,"latitude":-23.4761541597327,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":21,"projeto":"DAC/A.NOR.23.00635","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"RESOLVIDO","equipamentos":"351BF052354","inicio":"13:00","fim":"15:29","contratada":"Conecta Obras Extras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.6676224933483,"latitude":-23.4762445679979,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":22,"projeto":"DAC/A.LES.26.00209","familia":"DAC","descricao":"Ligação Nova","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16222689","equipamentos":"356ET062926","inicio":"10:00","fim":"12:00","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.47907602,"latitude":-23.59411624,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":23,"projeto":"DAC/A.LES.25.00923","familia":"DAC","descricao":"Migração para Média Tensão","data":"21/05/2026","status":"Liberado para Execução","tipo":"BRA","poweron":"16206505","equipamentos":"352ET005860","inicio":"10:00","fim":"15:00","contratada":"Start Engenharia (Área 8B, 9  e 11) NEC","contratadaCurta":"Start Engenharia","longitude":-46.442595,"latitude":-23.50177441,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":24,"projeto":"DAC/A.NOR.22.01134","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Execução","tipo":"PIE","poweron":"RESOLVIDO","equipamentos":"351EP050763","inicio":"10:30","fim":"14:30","contratada":"Conecta Obras Extras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras Extras","longitude":null,"latitude":null,"local":"Sem coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":25,"projeto":"DAC/A.NOR.23.00780","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"RESOLVIDO","equipamentos":"351ET033132","inicio":"10:00","fim":"12:29","contratada":"Conecta Obras Extras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras Extras","longitude":-46.66575552,"latitude":-23.47590962,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."},{"id":26,"projeto":"DAC/A.NOR.26.00602","familia":"DAC","descricao":"Afastamento de Rede (Clientes)","data":"21/05/2026","status":"Liberado para Execução","tipo":"FI","poweron":"RESOLVIDO","equipamentos":"354ET052033","inicio":"10:00","fim":"13:59","contratada":"Conecta Obras (Área 4 e 5) NEC","contratadaCurta":"Conecta Obras","longitude":-46.66155978,"latitude":-23.47959948,"local":"Coordenada georreferenciada","tecnico":"Eduardo","responsavel":"Técnico Enel Eduardo","risco":"Validar APR, sinalização, EPI/EPC, bloqueios, documentação e condições do local antes da execução.","proxima":"Acompanhar execução, registrar evidências e atualizar status da obra."}];
+    const totalBase = dados.length;
+    const $ = id => document.getElementById(id);
+    let map, layerGroup;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, s => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[s]));
+    }
+
+    function unique(field) {
+      return [...new Set(dados.map(d => d[field]).filter(Boolean))]
+        .sort((a,b) => String(a).localeCompare(String(b), "pt-BR"));
+    }
+
+    function popularSelect(id, field) {
+      const select = $(id);
+      unique(field).forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      });
+    }
+
+    function badgeStatus(status) {
+      const s = String(status || "").toLowerCase();
+      if (s.includes("execução")) return "exec";
+      if (s.includes("documentação")) return "doc";
+      if (s.includes("pendente") || s.includes("não")) return "pendente";
+      return "prog";
+    }
+
+    function corContratada(c) {
+      const n = String(c || "").toLowerCase();
+      if (n.includes("start")) return "#0555FA";
+      if (n.includes("engelmig")) return "#008556";
+      if (n.includes("conecta")) return "#D64200";
+      return "#EB0052";
+    }
+
+    function filtrar() {
+      const q = $("q").value.toLowerCase().trim();
+      const contratada = $("contratada").value;
+      const data = $("data").value;
+      const status = $("status").value;
+      const tipo = $("tipo").value;
+      const tecnico = $("tecnico").value;
+      const familia = $("familia").value;
+
+      return dados.filter(d => {
+        const texto = Object.values(d).join(" ").toLowerCase();
+        return (!q || texto.includes(q)) &&
+          (!contratada || d.contratadaCurta === contratada) &&
+          (!data || d.data === data) &&
+          (!status || d.status === status) &&
+          (!tipo || d.tipo === tipo) &&
+          (!tecnico || d.tecnico === tecnico) &&
+          (!familia || d.familia === familia);
+      });
+    }
+
+    function renderTabela(lista) {
+      $("tbody").innerHTML = lista.map((d, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(d.projeto)}</strong></td>
+          <td>${escapeHtml(d.familia)}</td>
+          <td>${escapeHtml(d.descricao)}</td>
+          <td>${escapeHtml(d.data)}</td>
+          <td><span class="badge ${badgeStatus(d.status)}">${escapeHtml(d.status)}</span></td>
+          <td>${escapeHtml(d.tipo)}</td>
+          <td>${escapeHtml(d.poweron)}</td>
+          <td>${escapeHtml(d.equipamentos)}</td>
+          <td>${escapeHtml(d.inicio)}</td>
+          <td>${escapeHtml(d.fim)}</td>
+          <td>${escapeHtml(d.contratada)}</td>
+          <td>${escapeHtml(d.tecnico)}</td>
+          <td>${d.longitude ?? "Não encontrado"}</td>
+          <td>${d.latitude ?? "Não encontrado"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCards(lista) {
+      $("obraCards").innerHTML = lista.map(d => `
+        <article class="obra-card">
+          <div>
+            <h3>${escapeHtml(d.projeto)}</h3>
+            <span class="badge ${badgeStatus(d.status)}">${escapeHtml(d.status)}</span>
+          </div>
+          <small><strong>Descrição:</strong> ${escapeHtml(d.descricao)}</small>
+          <small><strong>Contratada:</strong> ${escapeHtml(d.contratada)}</small>
+          <small><strong>Técnico Enel:</strong> ${escapeHtml(d.tecnico)}</small>
+          <small><strong>Tipo:</strong> ${escapeHtml(d.tipo)} | <strong>PowerON:</strong> ${escapeHtml(d.poweron)}</small>
+          <small><strong>Equipamento:</strong> ${escapeHtml(d.equipamentos)}</small>
+          <small><strong>Ponto de atenção:</strong> ${escapeHtml(d.risco)}</small>
+          <small><strong>Próxima ação:</strong> ${escapeHtml(d.proxima)}</small>
+          <div class="obra-line">
+            <span><strong>Data:</strong> ${escapeHtml(d.data)}</span>
+            <span><strong>Horário:</strong> ${escapeHtml(d.inicio)} às ${escapeHtml(d.fim)}</span>
+          </div>
+        </article>
+      `).join("") || `<div class="notice">Nenhuma obra encontrada com os filtros selecionados.</div>`;
+    }
+
+    function renderMapa(lista) {
+      layerGroup.clearLayers();
+      const pontos = lista.filter(d => Number.isFinite(d.latitude) && Number.isFinite(d.longitude));
+      pontos.forEach(d => {
+        const marker = L.circleMarker([d.latitude, d.longitude], {
+          radius: 8, color: "#fff", weight: 2, fillColor: corContratada(d.contratadaCurta), fillOpacity: .92
+        });
+        marker.bindPopup(`
+          <strong>${escapeHtml(d.projeto)}</strong><br>
+          ${escapeHtml(d.descricao)}<br><br>
+          <strong>Data:</strong> ${escapeHtml(d.data)}<br>
+          <strong>Status:</strong> ${escapeHtml(d.status)}<br>
+          <strong>Tipo:</strong> ${escapeHtml(d.tipo)}<br>
+          <strong>PowerON:</strong> ${escapeHtml(d.poweron)}<br>
+          <strong>Equipamentos:</strong> ${escapeHtml(d.equipamentos)}<br>
+          <strong>Horário:</strong> ${escapeHtml(d.inicio)} às ${escapeHtml(d.fim)}<br>
+          <strong>Contratada:</strong> ${escapeHtml(d.contratada)}<br>
+          <strong>Técnico Enel:</strong> ${escapeHtml(d.tecnico)}
+        `);
+        marker.addTo(layerGroup);
+      });
+      if (pontos.length) {
+        map.fitBounds(L.latLngBounds(pontos.map(p => [p.latitude, p.longitude])).pad(.18));
+      } else {
+        map.setView([-23.55, -46.56], 11);
+      }
+    }
+
+    function contar(lista, field) {
+      return lista.reduce((acc, item) => {
+        const key = item[field] || "Não informado";
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    function renderChart(id, lista, field) {
+      const entries = Object.entries(contar(lista, field)).sort((a,b) => b[1] - a[1]);
+      const max = Math.max(...entries.map(e => e[1]), 1);
+      $(id).innerHTML = entries.map(([label, value]) => `
+        <div class="bar-row">
+          <span title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+          <div class="bar"><i style="width:${(value / max) * 100}%"></i></div>
+          <b>${value}</b>
+        </div>
+      `).join("") || `<p>Nenhum registro visível.</p>`;
+    }
+
+    function atualizar() {
+      const lista = filtrar();
+      $("contador").textContent = `${lista.length} de ${totalBase} registros visíveis`;
+      renderTabela(lista);
+      renderCards(lista);
+      renderMapa(lista);
+      renderChart("chartContratada", lista, "contratadaCurta");
+      renderChart("chartData", lista, "data");
+      renderChart("chartTipo", lista, "tipo");
+      renderChart("chartStatus", lista, "status");
+    }
+
+    function limparFiltros() {
+      ["q","contratada","data","status","tipo","tecnico","familia"].forEach(id => $(id).value = "");
+      atualizar();
+    }
+
+    function exportarCSV() {
+      const lista = filtrar();
+      const headers = ["Projeto","Família","Descrição","Data","Status","Tipo","PowerON","Equipamentos","Início","Fim","Contratada","Responsável","Longitude","Latitude"];
+      const rows = lista.map(d => [d.projeto,d.familia,d.descricao,d.data,d.status,d.tipo,d.poweron,d.equipamentos,d.inicio,d.fim,d.contratada,d.tecnico,d.longitude ?? "Não encontrado",d.latitude ?? "Não encontrado"]);
+      const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "obras_mv_leste_norte_21_05_2026.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function iniciar() {
+      $("acesso").textContent = new Intl.DateTimeFormat("pt-BR", {dateStyle:"full", timeStyle:"short"}).format(new Date());
+      popularSelect("contratada", "contratadaCurta");
+      popularSelect("data", "data");
+      popularSelect("status", "status");
+      popularSelect("tipo", "tipo");
+      popularSelect("tecnico", "tecnico");
+      popularSelect("familia", "familia");
+
+      map = L.map("map", { scrollWheelZoom:false }).setView([-23.55, -46.56], 11);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom:19,
+        attribution:"&copy; OpenStreetMap"
+      }).addTo(map);
+      layerGroup = L.layerGroup().addTo(map);
+
+      ["q","contratada","data","status","tipo","tecnico","familia"].forEach(id => {
+        $(id).addEventListener("input", atualizar);
+        $(id).addEventListener("change", atualizar);
+      });
+      atualizar();
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
